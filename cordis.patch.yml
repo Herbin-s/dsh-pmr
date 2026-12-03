@@ -1,0 +1,6 @@
+# dsh-pmr bundle patch: mounts the Programmatic Message Rendering plugin.
+# The exported Config schema supplies all defaults; a deployment overrides
+# keys by restating them in a later patch layer.
+- insert:
+    - id: pmr
+      name: dsh-pmr

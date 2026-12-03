@@ -1,0 +1,38 @@
+{
+	"name": "dsh-pmr",
+	"version": "0.1.1",
+	"private": true,
+	"type": "module",
+	"description": "Programmatic Message Rendering: the agent delivers final replies as sandboxed HTML cards (pmr.render) or markdown (pmr.markdown) through the pmr tool family.",
+	"license": "MIT",
+	"main": "lib/index.js",
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-ui-conversation"
+			]
+		}
+	},
+	"exports": {
+		".": "./lib/index.js",
+		"./client": "./client.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"lib/**/*.js",
+		"client.js",
+		"preview-worker/*.mjs"
+	],
+	"scripts": {
+		"test": "node --test"
+	},
+	"dependencies": {
+		"@deepseek-ai/dsh-tools": "0.1.5-rc.3",
+		"@deepseek-ai/schemastery": "3.18.2",
+		"zod": "4.6.6"
+	}
+}
