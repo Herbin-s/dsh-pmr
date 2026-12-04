@@ -33,6 +33,9 @@
 	"dependencies": {
 		"@deepseek-ai/dsh-tools": "0.1.5-rc.3",
 		"@deepseek-ai/schemastery": "3.18.2",
+		"css-tree": "3.1.0",
+		"entities": "6.0.1",
+		"parse5": "7.3.0",
 		"zod": "4.6.6"
 	}
 }

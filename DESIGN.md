@@ -181,6 +181,8 @@ session 开始
 
 ### 6.2 沙箱卡片
 
+**草稿与沙箱分层**：预览和交付先检查 agent 写的 HTML/CSS，一次报告所有手写的脚本、样式表、`@import` 和脚本/样式预加载。通过后才注入显式选择的托管文件；不会自动替换 URL 或调整脚本执行顺序。这是源代码规则，不修改下面的浏览器 CSP，也不作用于历史快照。
+
 - 基座：iframe `sandbox="allow-scripts"`（**无 allow-same-origin**）+ blob/srcdoc 注入。自带实现（feature 插件间禁止互 import，documentpreview 的 bootstrap 模式作为蓝本自带副本）。
 - CSP（基础文档模板内 meta）：
   ```
@@ -198,7 +200,7 @@ session 开始
 - **主题 token 桥**：client 从 ui-theme 读取当前明暗主题，把色板/字体/间距写成 CSS custom properties 注入模板根——深浅色自适应是底线。
 - 组件样式：table、card、code block、callout、chart-frame（图表容器栅格）、stat、details 折叠——一份共享 CSS，所有版本复用，agent 少写 90% 排版 CSS。
 - 小 JS 工具集（<10KB）：tab 切换（details 增强）、代码块复制按钮。
-- CDN 推荐清单（getStatus 广播 + 模板注释）：jsdelivr / unpkg / esm.sh / cdnjs；D3、KaTeX、lucide 常用条目直接列版本。
+- 外部库在 `dependencies` 声明（预置或会话 cdnjs 导入）。`cdnRecommended` 仅为信息字段，不给草稿中的外部脚本或样式表放行。
 
 ## 7. Preview 引擎细节
 
@@ -223,11 +225,11 @@ host 工具 pmr.preview
 |---|---|---|
 | 隔离 | iframe 无 same-origin + sandbox=allow-scripts | 卡片 JS 触碰宿主应用/同源数据 |
 | 出网 | connect-src 'none'；资源仅 script/style/img/font 标签通道 | 任意 XHR/WS 外联与数据外带 |
-| 资源完整性 | SRI 建议（preview 诊断对非推荐 CDN 脚本提示 integrity）+ CDN 推荐清单 | CDN 内容被替换 |
+| 资源完整性 | 托管文件锁定精确版本及 SRI；浏览器校验失败不登记本次预览 | CDN 返回内容与锁定值不符 |
 | 预检 | preview 的 CSP report 收集 + 试渲染 | 交付前发现违规/坏资源 |
 | 资源上限 | 单卡 HTML ≤ maxInlineBytes×N；iframe 懒挂载/滚出卸载 | 资源耗尽 |
 
-**已知 tradeoff（记录不回避）**：① script-src 开放 https: 意味着接受任意 CDN——用户明确选择（"不假设 agent 恶意"），SRI+推荐清单是缓解而非强制；② img-src https: 理论上可作 GET 外带通道（Codex 用 7-CDN 白名单收窄了这一面），v1 接受、配置项保留收紧为白名单的口子；③ connect-src 'none' 使依赖 fetch 的库不可用——工具集与文档明示，需要数据交换时用内联 data: 或推荐 CDN 的静态资源。
+**边界**：五文件默认上限约束卡片选择的托管文件，不是网络总量控制。CSP 仍允许 HTTPS 资源；静态校验不分析内联 JS 和已加载库的运行时行为。普通图片、字体继续按原有 CSP 加载；依赖 fetch 获取数据的库仍受 `connect-src 'none'` 限制。
 
 ## 9. 装配与工程
 

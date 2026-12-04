@@ -78,6 +78,19 @@ test("preview refuses before education", async () => {
 	await assert.rejects(() => t.byName["pmr.preview"].execute({ html: "<p/>" }, t.exec()), /pmr.getStatus/)
 })
 
+test("runtime diagnostics reach the agent without changing the delivery gate", async () => {
+	const issue = { kind: "exception", theme: "dark", message: "ReferenceError: chart is not defined", source: "draft", line: 2, column: 3 }
+	const t = setup(async () => ({ ok: true, diagnostics: { uncaughtErrorCount: 1, uncaughtErrors: [issue] } }))
+	const exec = t.exec(), args = { html: "<p>chart</p>" }
+	await t.byName["pmr.getStatus"].execute({}, exec)
+	const preview = t.byName["pmr.preview"], value = await preview.execute(args, exec)
+	assert.equal(value.uncaughtErrorCount, 1)
+	assert.deepEqual(value.diagnostics.uncaughtErrors, [issue])
+	assert.equal(value.consoleErrorCount, 0)
+	assert.equal(value.previewed, true)
+	assert.equal((await t.byName["pmr.render"].execute(args, t.exec())).sha256, value.sha256)
+})
+
 test("preview failure propagates without registering a hash", async () => {
 	const t = setup(async () => ({ ok: false, error: "worker exploded" }))
 	await t.byName["pmr.getStatus"].execute({}, t.exec())

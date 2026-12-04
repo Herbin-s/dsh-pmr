@@ -53,6 +53,7 @@ test("fold replays a persisted native delivery and the state validates", () => {
 })
 
 test("fold replays a persisted PTC dispatch with the root turn", () => {
+	const historicalHtml = '<script src="https://example.org/legacy-widget.js"></script>'
 	let state = init()
 	state = apply(state, {
 		type: "tool/call",
@@ -70,13 +71,14 @@ test("fold replays a persisted PTC dispatch with the root turn", () => {
 			arguments: {},
 			isError: false,
 			content: [],
-			meta: { pmr: { kind: "render", slot: "main", version: 1, parentVersion: null, sha256: "ab", bytes: 10, title: null, storage: { kind: "inline" } } }
+			meta: { pmr: { kind: "render", slot: "main", version: 1, parentVersion: null, sha256: "ab", bytes: Buffer.byteLength(historicalHtml), html: historicalHtml, title: null, storage: { kind: "inline" } } }
 		}
 	})
 	const found = latestForTurn(state, 42)
 	assert.notEqual(found, null)
 	assert.equal(found.tool, "pmr.render")
 	assert.equal(found.pmr.slot, "main")
+	assert.equal(found.pmr.html, historicalHtml, "replay preserves the original snapshot, not a revalidated draft")
 	assert.equal(stateSchema.safeParse(state).success, true)
 })
 
