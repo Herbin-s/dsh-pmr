@@ -49,9 +49,9 @@ Markdown 与可视化终答都有复制、本轮用量和结束时间。Markdown
 
 ## 安装（任意 DSH_HOME）
 
-已装载于实验 home（`state/dsh-home`）。其他 home 复制同样三步：
+先检出本仓库。在仓库根目录运行 `git rev-parse --show-toplevel`，得到下面要填入的绝对路径。
 
-1. `<home>/profiles/web/package.json` 的 dependencies 加：`"dsh-pmr": "link:/path/to/dsh-pmr/"`
+1. 在目标 DSH 配置目录的 `profiles/web/package.json` 中，为 `dependencies` 加入 `"dsh-pmr": "link:/path/to/dsh-pmr"`，把 `/path/to/dsh-pmr` 替换为上一步的结果。
 2. 同文件 `dsh.profile.bundles` 数组加：`"dsh-pmr"`
 3. 在该目录跑 pnpm install，然后重启 `dsh web`
 
@@ -69,7 +69,7 @@ Markdown 与可视化终答都有复制、本轮用量和结束时间。Markdown
 | `maxDependenciesPerCard` | 5 | 单张卡最多同时选择的不同 cdnjs 托管文件数，可设为 0–12 |
 | `maxMarkdownBytes` | 131072 | markdown 终答上限 |
 | `cardWidthPx` | 736 | 卡片/预览基线宽度 |
-| `bunPath` | ~/.bun/bin/bun | preview worker 的 Bun（必须绝对路径） |
+| `bunPath` | 自动查找 | 优先使用 `BUN_INSTALL`（未设置时为 `~/.bun`）下的 `bin/bun`，Windows 为 `bin/bun.exe`；未找到则使用宿主 `PATH` 中的 `bun`。若宿主找不到 Bun，可填写可执行文件的实际绝对路径。 |
 | `previewTimeoutMs` | 15000 | preview worker 超时 |
 | visionModelPatterns | [] | 视觉模型逃生口：精确 id 或通配后缀(如 flash 结尾)，命中即视为支持图像(优先于目录元数据)；门禁判定会写宿主日志 [dsh-pmr] vision gate |
 | `cdnRecommended` | jsdelivr/unpkg/esm.sh/cdnjs | 状态中保留的 CDN 列表，不是脚本或样式的放行名单 |

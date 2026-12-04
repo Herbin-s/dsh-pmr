@@ -3,15 +3,15 @@
  * the REAL preview worker (Bun.WebView) and the REAL card document builder.
  * Component-level acceptance for the render channel; the agent-in-the-loop
  * variant needs a vision-capable model route (see README).
- * Run: bun test/scenarios.mjs
+ * Run from the repository root: bun scenarios.mjs
  */
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 
-const CLIENT = new URL("./client.js", import.meta.url).pathname
-const WORKER = new URL("./preview-worker/worker.mjs", import.meta.url).pathname
-const BUN = process.execPath
+const CLIENT = new URL("./client.js", import.meta.url)
+const WORKER = fileURLToPath(new URL("./preview-worker/worker.mjs", import.meta.url))
 
 const clientSource = await Bun.file(CLIENT).text()
 globalThis.window = undefined
@@ -24,7 +24,7 @@ async function runPreview(html) {
   const pngPath = join(dir, "card.png")
   const darkPngPath = join(dir, "card.dark.png")
   const spec = JSON.stringify({ html, width: 736, height: 640, dpr: 2, pngPath, darkPngPath })
-  const proc = Bun.spawnSync([BUN, WORKER, spec], { stdout: "pipe", stderr: "pipe" })
+  const proc = Bun.spawnSync([process.execPath, WORKER, spec], { stdout: "pipe", stderr: "pipe" })
   const lines = String(proc.stdout).trim().split("\n")
   const parsed = JSON.parse(lines[lines.length - 1])
   return { parsed, pngPath, darkPngPath }

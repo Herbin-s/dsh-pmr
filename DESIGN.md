@@ -22,7 +22,7 @@ PMR 接管**最终 agent 回复的渲染**：agent 的终答不再以 markdown �
 │  ├─ ctx.tools: pmr.getStatus / preview / render / markdown │
 │  ├─ 教育门禁状态（per-session 内存 Map）                  │
 │  ├─ preview worker: Bun.WebView(Chrome) 子进程            │
-│  │   （~/.bun/bin/bun 绝对路径，PATH 无 bun） │
+│  │   （bunPath 可配置，无需启动交互式 shell）             │
 │  └─ 版本链: 每次 render → tool/result.meta 快照（不可变） │
 └──────────────────────────────────────────────────────────┘
             │ session 事件（tool/call + tool/result.meta）
@@ -66,7 +66,7 @@ pmr.getStatus({})
   settings: {          // 当前生效配置（含默认值与上限）
     interactive: true, maxInlineBytes: 524288,
     cdnRecommended: ['cdn.jsdelivr.net', 'unpkg.com', 'esm.sh', 'cdnjs.cloudflare.com'],
-    storageDir: '~/.dsh/.pmr/<project>'
+    storageDir: join(homedir(), '.dsh', '.pmr', '<project>')
   },
   capabilities: {      // 按当前路由模型动态生成
     vision: true,      // false 时教程直接引导只用 pmr.markdown
@@ -86,7 +86,7 @@ pmr.preview({ path?: string, html?: string, viewport?: { width?: number } })
 // 返回: { image: <durable attachment 截图>, diagnostics: {...}, sha256, bytes }
 ```
 
-- 引擎：**Bun.WebView Chrome backend**。免起 HTTP 服务：CDP `Page.setDocumentContent` 直接喂包装后的完整文档（参考 `agent-artifacts/src/render/screenshot.ts`：串行队列 + backlog 上限 + 内容 hash 缓存）。
+- 引擎：**Bun.WebView Chrome backend**。免起 HTTP 服务：CDP `Page.setDocumentContent` 直接喂包装后的完整文档（参考 `agent-artifacts` 项目中的 `src/render/screenshot.ts`：串行队列 + backlog 上限 + 内容 hash 缓存）。
 - 截图：卡片基线视口 736×dpr2；整页用 CDP `Page.captureScreenshot {captureBeyondViewport}`。
 - 诊断（截图之外的机器可读报告）：console 错误/警告（构造参数自定义 handler）、资源加载失败（CDP `Network.responseReceived` 订阅）、CSP 违规预演（report 收集）、超限资源、SRI 建议（对非推荐 CDN 的脚本提示加 integrity）。**诊断从截图上看不出的问题靠它兜底，没有它门禁就是形式主义。**
 - 成功 → 对规范化内容字节算 sha256，登记进 session 门禁表（供 render 校验）。
@@ -206,7 +206,7 @@ session 开始
 
 ```
 host 工具 pmr.preview
-  └─ spawn（绝对路径 ~/.bun/bin/bun）preview-worker.mjs
+  └─ spawn（配置项 bunPath）preview-worker.mjs
        ├─ Bun.WebView({ console: handler, backend: 'chrome' })
        ├─ CDP Page.setDocumentContent(包装后文档)   // 免 HTTP 服务
        ├─ 订阅 Network.responseReceived → 资源失败清单
@@ -253,7 +253,7 @@ dsh-pmr/
 
 ### 9.2 装载（两个 home 同模式）
 
-1. `<home>/profiles/web/package.json` 加 `"dsh-pmr": "link:/path/to/dsh-pmr"`；
+1. `<home>/profiles/web/package.json` 加 `"dsh-pmr": "link:/path/to/dsh-pmr"`，用当前检出目录的绝对路径替换 `/path/to/dsh-pmr`；
 2. `dsh.profile.bundles` 列表加入 `dsh-pmr`（插件自带 cordis.patch.yml 即生效）；
 3. 目标 home：实验 GUI 用 `state/dsh-home`，真实部署用 `~/.dsh`——两边各装一次。
 4. 迭代规则：host 代码改动 → 重启 `dsh web`；client 改动 → 刷新页面；仅配置热更新。
@@ -261,7 +261,7 @@ dsh-pmr/
 ### 9.3 工具链注意
 
 - 模板锁定 Bun canary 1.4.4 (revision 963452075e9d) 且 `~/.local/share/dsh-plugin-toolchain` 尚未安装；本机 bun 为 1.4.5。起步时先跑模板的工具链安装步骤，或放宽 `check-toolchain.ts` 的 revision 校验。
-- bash 环境 PATH 无 bun——**一切 spawn 用绝对路径** `~/.bun/bin/bun`。
+- 宿主不一定继承终端的 `PATH`。预览默认先查用户安装目录，再从宿主 `PATH` 启动 `bun`；可用 `bunPath` 明确指定可执行文件。
 
 ## 10. 测试与验收（Q14：日常可用级）
 
@@ -296,4 +296,4 @@ dsh-pmr/
 - meta 持久化通道：`packages/core/tools/src/contracts.ts:160`、`packages/core/session/lib/types/types.d.ts:382`
 - 能力检测：`packages/fs/tool-fs/src/read-image.ts:114-139`；条件注册 `contracts.ts:105-125`、tool-web 先例 `tool-web/src/fetch.ts:516`
 - 本机装配：`state/dsh-home/profiles/web/package.json`（link: 装载先例）；`dsh-slot-lens`（纯 client 插件）、`dsh-next-prompt-suggestion`（双半体先例）
-- Bun.WebView：`agents/skills/lightweight-webview-browser/references/bun-webview.md`；`agent-artifacts/src/render/screenshot.ts`（setDocumentContent 模式）
+- Bun.WebView：`agents/skills/lightweight-webview-browser/references/bun-webview.md`；`agent-artifacts` 项目中的 `src/render/screenshot.ts`（setDocumentContent 模式）

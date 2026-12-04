@@ -21,7 +21,6 @@ const setup = (runner) => {
 		maxMarkdownBytes: 131072,
 		cardWidthPx: 736,
 		cdnRecommended: [],
-		bunPath: "bun",
 		previewTimeoutMs: 15000,
 		previewHeightPx: 900,
 		previewDpr: 2

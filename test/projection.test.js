@@ -231,7 +231,6 @@ test("host /final and /content routes resolve cold historical sessions via sessi
 		cardWidthPx: 736,
 		visionModelPatterns: [],
 		cdnRecommended: [],
-		bunPath: "bun",
 		previewTimeoutMs: 15000,
 		previewHeightPx: 900,
 		previewDpr: 2
